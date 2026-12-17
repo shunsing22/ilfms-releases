@@ -182,6 +182,8 @@ cd /opt/ilfms && ./update.sh
 
 It backs up the database (a file ending `_before-update.dump`, never removed automatically), refreshes the Docker file and scripts, downloads the new images and restarts. Database changes are applied by the start-up. `.env`, `certs/` and `backups/` are not touched.
 
+**Which version is running:** from release 1.1.1 the app shows it at the bottom of the left menu ("Version 1.1.1"), and `./update.sh` prints the version it found and the version it left running. Releases up to 1.1.0 do not know their own number. For those, ask Docker: `docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.version" }}' $(docker compose ps -q backend)`. The first update onto 1.1.1 still runs the old script, so the two version lines appear from the update after that.
+
 To go back to an older version: set `ILFMS_VERSION=<that version>` in `.env`, then `./restore.sh` the `_before-update.dump` from that update, because the newer version may have changed the database.
 
 ## Later: single sign-on

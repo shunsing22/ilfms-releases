@@ -18,6 +18,19 @@ cd "$root"
 RELEASES_URL="${ILFMS_RELEASES_URL:-https://raw.githubusercontent.com/shunsing22/ilfms-releases/main}"
 chmod 600 .env 2>/dev/null || true
 
+port="$(grep '^ILFMS_PORT=' .env 2>/dev/null | cut -d= -f2-)"; port="${port:-9443}"
+scheme=http; if [ -f certs/cert.pem ] && [ -f certs/key.pem ]; then scheme=https; fi
+# The version the running app reports. Empty when it does not answer.
+running_version() {
+  curl -ks --max-time 5 "$scheme://localhost:$port/api/v1/health" 2>/dev/null \
+    | sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+}
+# Releases before 1.1.1 all report 0.1.0, whatever they are.
+shown() { case "$1" in "") echo "unknown (not answering)";; 0.1.0) echo "1.1.0 or older";; *) echo "$1";; esac; }
+
+before="$(running_version || true)"
+echo "Running now: version $(shown "$before")"
+
 echo "Backing up the database..."
 ./backup.sh before-update
 
@@ -53,8 +66,6 @@ fi
 echo "Restarting..."
 docker compose up -d
 
-port="$(grep '^ILFMS_PORT=' .env 2>/dev/null | cut -d= -f2-)"; port="${port:-9443}"
-scheme=http; if [ -f certs/cert.pem ] && [ -f certs/key.pem ]; then scheme=https; fi
 printf "Waiting for it to answer"
 ok=no
 for _ in $(seq 1 90); do
@@ -74,4 +85,9 @@ docker image ls --format '{{.Repository}}:{{.Tag}} {{.ID}}' \
   | awk '$1 ~ /^ghcr\.io\/shunsing22\/inventoryapp\// {print $2}' | sort -u \
   | while read -r id; do docker image rm "$id" > /dev/null 2>&1 || true; done
 
-echo "ILFMS is up to date and running."
+after="$(running_version || true)"
+if [ -n "$before" ] && [ "$before" = "$after" ] && [ "$after" != "0.1.0" ]; then
+  echo "ILFMS is running version $(shown "$after"). It was already on this version; nothing newer was found."
+else
+  echo "ILFMS is running version $(shown "$after") (it was $(shown "$before"))."
+fi
