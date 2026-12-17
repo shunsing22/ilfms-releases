@@ -45,7 +45,10 @@ If the tag was pushed before `RELEASES_TOKEN` existed, the images are published 
 New packages start private. Pick one:
 
 - **Public, as PortSight does.** On GitHub open your profile, Packages, then each of `inventoryapp/backend` and `inventoryapp/frontend`: Package settings, Change visibility, Public. The server then needs no GitHub sign-in. The images contain the application's code and nothing else: no data, no secrets.
-- **Private.** Leave them as they are. On the server, sign Docker in once before installing: `docker login ghcr.io -u <GitHub user name>`, with a token that has `read:packages` as the password.
+- **Private.** Leave them as they are (or switch them back: Package settings, Change visibility, Private). The server then has to sign in to GitHub's registry once, with a token that may only read packages:
+  1. Make the token. GitHub's registry does not accept fine-grained tokens, so this one is a "classic" token: open <https://github.com/settings/tokens/new>, give it a note such as `ilfms server pull`, choose an expiration, tick only `read:packages`, press Generate token and copy the value, which starts `ghp_`.
+  2. On the server, as the same user that will run the installer (put `sudo` in front if you will run the installer with `sudo`): `docker login ghcr.io -u <GitHub user name>`. When it asks for a password, paste the token; nothing shows as you paste. It should answer `Login Succeeded`.
+  3. Docker keeps the sign-in in that user's `~/.docker/config.json`, so it is needed only once, until the token runs out. After that `./update.sh` fails at the download with "denied": make a new token and run the same command again.
 
 ## 2. Install on the server
 

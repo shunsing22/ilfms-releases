@@ -39,6 +39,10 @@ ask() {  # ask "question" default  -> answer on stdout
   printf '%s' "${answer:-$2}"
 }
 
+port_in_use() {  # true when something on this server already answers on the port
+  (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+
 if [ -n "${ILFMS_DIR:-}" ]; then
   INSTALL_DIR="$ILFMS_DIR"
 else
@@ -67,12 +71,31 @@ if [ -f .env ]; then
 else
   if [ -n "${ILFMS_PORT:-}" ]; then
     PORT="$ILFMS_PORT"
+    case "$PORT" in ''|*[!0-9]*) echo "Error: '$PORT' is not a port number."; exit 1 ;; esac
+    if port_in_use "$PORT"; then
+      echo "Error: port $PORT is already in use on this server. Choose another one."
+      exit 1
+    fi
   else
     echo ""
     echo "  Which port should ILFMS use on this server? It needs one that nothing else uses."
-    PORT="$(ask "Port" "$DEFAULT_PORT")"
+    suggested="$DEFAULT_PORT"
+    while port_in_use "$suggested"; do suggested=$((suggested + 1)); done
+    if [ "$suggested" != "$DEFAULT_PORT" ]; then
+      echo "  Port $DEFAULT_PORT is already in use here, so $suggested is suggested."
+    fi
+    while true; do
+      PORT="$(ask "Port" "$suggested")"
+      case "$PORT" in
+        ''|*[!0-9]*) echo "  '$PORT' is not a port number." ;;
+        *) if port_in_use "$PORT"; then
+             echo "  Port $PORT is already in use on this server. Choose another one."
+           else
+             break
+           fi ;;
+      esac
+    done
   fi
-  case "$PORT" in ''|*[!0-9]*) echo "Error: '$PORT' is not a port number."; exit 1 ;; esac
 
   if [ -n "${ILFMS_ADDRESS:-}" ]; then
     ADDRESS="$ILFMS_ADDRESS"
