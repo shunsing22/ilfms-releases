@@ -99,7 +99,9 @@ There are two ways to start. Both can be used: try the first to see it working, 
 
 ## 5. Bring your data over from the PC
 
-This can be done at any time and repeated: each run replaces whatever is in the server's database. Keep cleaning up on the PC for as long as you like, and move the data when you are happy with it. After the final move, stop editing on the PC.
+Each run replaces whatever is in the server's database. Keep cleaning up on the PC for as long as you like, and move the data when you are happy with it. After the final move, stop editing on the PC.
+
+**The final move makes the server the master copy (D-120, 2026-12-20).** From then on clean-up is done on the server, a PC backup is never loaded here again, and the PC is refreshed from a server backup instead (section 8).
 
 **a. On the PC, make your account your own (once).** Everything you have done so far is recorded under the demo account "Morgan Manager", and that account may not manage people. Sign out, sign in as `admin@example.edu` from the development list, open Admin, Members, and on the Morgan Manager row:
 
@@ -171,6 +173,8 @@ writes `backups/ilfms_<date>.dump`, checks it can be read back, keeps the newest
 - The files are on the same disk as the database. Copy them off the server regularly, or put `BACKUP_DIR=/another/disk` in front of the command.
 - A failed run is logged as `FAILED` with the reason.
 - To put one back: `./restore.sh backups/ilfms_<date>.dump`.
+- Once the server holds the master copy (D-120), set up the cron line above before doing any clean-up here: these files are then the only backups of the real data.
+- To refresh the development PC with the server's data, copy a backup file to the PC and follow the README, "Refresh the PC from the server". Each refresh is also a copy kept off the server.
 
 ## 9. Updating
 
