@@ -60,6 +60,8 @@ if ! docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGR
   exit 1
 fi
 docker compose exec -T db rm -f /tmp/restore.dump
+# A freshly loaded database has no statistics yet, and the lists and the dashboard are slow without them.
+q "analyze" > /dev/null 2>&1 || true
 
 echo "Starting the app (it brings the database up to date if the backup is from an older release)..."
 docker compose start backend > /dev/null
